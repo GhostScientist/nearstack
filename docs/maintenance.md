@@ -1,47 +1,48 @@
 # Maintenance and release baseline
 
-Reviewed on October 16, 2026, against `main` at `448d781`. The previous
+Reviewed on December 14, 2026, against `main` at `448d781`. The previous
 baseline PR (#54) is merged, but the coordinated `0.2.0` release remains pending.
 This maintenance pass updates the workspace toolchain, repairs React dependency
 alignment, and makes packaging and scaffold checks prerequisites for publishing.
 
 ## Pull request triage
 
-| Existing PR                                                                          | Disposition after this maintenance PR merges                                                                                                                         |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#55](https://github.com/GhostScientist/nearstack/pull/55), TypeScript ESLint        | Superseded by the compatible updates here.                                                                                                                           |
-| [#56](https://github.com/GhostScientist/nearstack/pull/56), Vitest                   | Superseded; Vitest and its coverage provider stay on the same version.                                                                                               |
-| [#59](https://github.com/GhostScientist/nearstack/pull/59), development dependencies | Superseded. Its CI failure came from React 19.3.0 paired with React DOM 19.2.8. React DOM is now an explicit development dependency, and Dependabot groups the pair. |
-| [#60](https://github.com/GhostScientist/nearstack/pull/60), GitHub Actions           | Its four SHA-pinned action updates are included here.                                                                                                                |
-| [#58](https://github.com/GhostScientist/nearstack/pull/58), Node 26 types            | Defer until the minimum runtime changes. Keep Node 22 types so type checking cannot silently admit Node 26-only APIs.                                                |
+| Open PR | Commits behind / ahead of `main` | Disposition |
+| --- | --- | --- |
+| [#61](https://github.com/GhostScientist/nearstack/pull/61), maintenance baseline | 0 / 5 | Carry forward all five commits, including the release declaration checks and React notes autosave fix. |
+| [#62](https://github.com/GhostScientist/nearstack/pull/62), GitHub Actions | 0 / 1 | All five SHA pins already match the baseline. Keep its reusable CI workflow and release gates. |
+| [#55](https://github.com/GhostScientist/nearstack/pull/55), TypeScript ESLint | 0 / 1 | The baseline's 8.71.2 supersedes 8.70.0. |
+| [#56](https://github.com/GhostScientist/nearstack/pull/56), Vitest | 0 / 1 | The baseline's matched Vitest and coverage provider at 5.0.5 supersede 5.0.1. |
+| [#58](https://github.com/GhostScientist/nearstack/pull/58), Node 26 types | 0 / 1 | Keep Node 22 types to match the minimum runtime. |
+| [#64](https://github.com/GhostScientist/nearstack/pull/64), development dependencies | 0 / 1 | The baseline already includes the proposed Prettier, React, and React types versions. Defer the remaining ESLint, WebLLM, fake-indexeddb, and Svelte bumps. |
 
-The PRs remain open for review; do not merge superseded dependency changes back
-over the newer versions in this branch.
+The two Node jobs in #64 failed because React 19.3.1 was paired with React DOM
+19.2.8. The baseline pins both to 19.3.1 in the lockfile and groups them in
+Dependabot. The #64 manifests and lockfile overlap the baseline, so keep the
+validated package versions intact. The earlier #59 and #60 have closed.
 
 ## Branch triage
 
-Four remote feature branches are fully contained in `main` and are candidates
-for deletion after confirming that nobody is still using them:
+| Remote branch | Commits behind / ahead of `main` | Disposition |
+| --- | --- | --- |
+| `claude/react-19-upgrade-Ycgkn` | 84 / 0 | React upgrade merged in #4. |
+| `codex/add-sveltekit,-angular,-vue-to-cli` | 69 / 0 | CLI framework support merged in #8. |
+| `fix/model-download-state-machine` | 58 / 0 | AI download recovery merged in #16. |
+| `ghostscientist-narrow-dependabot-dev-group` | 36 / 0 | Dependabot grouping change merged in #30. |
+| `claude/webrtc-p2p-nearstack-g2zFx` | 71 / 1 | Keep the unmerged WebRTC feature separate. |
 
-- `claude/react-19-upgrade-Ycgkn`
-- `codex/add-sveltekit,-angular,-vue-to-cli`
-- `fix/model-download-state-machine`
-- `ghostscientist-narrow-dependabot-dev-group`
+The WebRTC commit `60ce566` adds CRDTs, signaling, peer connections, and a sync
+engine in about 2,200 lines. It has no associated PR. A three-way comparison
+with `main` showed conflicts in the RTC manifest, public entrypoint, and
+workspace lockfile. It needs review against the current package and browser
+interoperability testing. The RTC package on `main` is still a stub.
 
-Preserve `claude/webrtc-p2p-nearstack-g2zFx`: it has one unmerged commit,
-`60ce566`, containing about 2,200 lines of CRDT, signaling, peer, and sync work.
-It is 71 commits behind this baseline and has no associated PR. Rebase and review
-it as a separate feature; the RTC package on `main` is still a stub.
-
-The local `codex/implement-nearstack-mvp-roadmap-phases` branch also has an
-unmerged commit, `00edf5f`, excluding tests from core compilation. The current
-configuration already excludes `__tests__` directories; that commit also excludes
-all `*.test.ts` files. Reconcile that additional pattern before deleting the
-branch. Other old local
-branches are ancestors of `main`; the local `main` itself is 59 commits behind
-`origin/main`. Two older branches are checked out in separate worktrees, so
-branch cleanup must account for those checkouts. This pass does not delete
-branches or alter those worktrees.
+The only additional local work was `00edf5f` on
+`codex/implement-nearstack-mvp-roadmap-phases` (82 commits behind and one ahead
+of `main`). It excluded both `__tests__` and colocated `*.test.ts` files from
+the core build. The baseline already excluded `__tests__`, so the consolidation
+carries over the second pattern. Both existing linked worktrees were clean and
+pointed to ancestors of `main`. Local `main` was 59 commits behind `origin/main`.
 
 ## Issue reconciliation
 
@@ -84,7 +85,8 @@ builds; and validates packed entrypoints on Node 22. A weekly Monday run at
 no code changes. Dependabot checks both the workspace and the four independent
 template manifests weekly.
 
-The workspace audit went from 11 advisories (6 high, 3 moderate, 2 low) to zero.
+The October maintenance audit went from 11 workspace advisories (6 high,
+3 moderate, 2 low) to zero.
 The targeted `tsup@8>esbuild` override supplies patched esbuild 0.28.2. Remove
 it when a compatible tsup release supplies a patched version itself; tsup 9
 requires a newer minimum Node version than this project currently declares.
